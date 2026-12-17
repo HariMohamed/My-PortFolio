@@ -843,7 +843,99 @@ body::selection {
   }
 
   .contact-grid {
-    @apply grid gap-5 lg:grid-cols-[1.05fr_0.95fr];
+    @apply grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16;
+  }
+
+  .contact-copy,
+  .contact-form-shell {
+    min-width: 0;
+  }
+
+  .contact-copy {
+    @apply flex flex-col justify-center gap-8;
+  }
+
+  .contact-intro h2 {
+    @apply m-0 font-display text-5xl leading-none text-text sm:text-6xl;
+    letter-spacing: 0;
+  }
+
+  .contact-intro p {
+    @apply mt-5 max-w-xl text-base text-muted sm:text-lg;
+  }
+
+  .contact-actions {
+    @apply flex flex-wrap gap-x-6 gap-y-1;
+  }
+
+  .contact-action {
+    @apply inline-flex min-h-11 items-center gap-2 py-2 text-sm font-semibold text-muted transition-colors hover:text-accent-text;
+  }
+
+  .contact-action svg {
+    @apply h-4 w-4 shrink-0;
+  }
+
+  .contact-form {
+    @apply grid gap-4;
+  }
+
+  .contact-form-field {
+    @apply grid gap-2;
+  }
+
+  .contact-form-field label {
+    @apply text-sm font-semibold text-text;
+  }
+
+  .contact-form-field input,
+  .contact-form-field textarea {
+    @apply min-h-11 w-full min-w-0 rounded-md px-4 py-3 text-sm text-text outline-none transition;
+    background: var(--panel-fill);
+    box-shadow: var(--inset-border);
+  }
+
+  .contact-form-field textarea {
+    @apply min-h-36 resize-y;
+  }
+
+  .contact-form-field input:focus-visible,
+  .contact-form-field textarea:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .contact-submit:disabled {
+    @apply cursor-wait opacity-70;
+  }
+
+  .contact-form .contact-form-status {
+    @apply m-0 min-h-6 text-sm text-muted;
+  }
+
+  .contact-form .contact-form-status.is-success {
+    color: var(--color-accent-text);
+  }
+
+  .contact-form .contact-form-status.is-error {
+    color: #b42318;
+  }
+
+  :root[data-theme="dark"] .contact-form .contact-form-status.is-error {
+    color: #ff8d85;
+  }
+
+  .contact-form .contact-privacy-notice {
+    @apply m-0 text-xs text-muted;
+  }
+
+  .contact-honeypot {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .contact-card-primary {
