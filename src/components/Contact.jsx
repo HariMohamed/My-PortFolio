@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Download, Github, Linkedin, Mail, Phone } from "lucide-react";
+import { Download, Github, Linkedin, Mail } from "lucide-react";
 import { profile } from "../data/profile";
 import MotionWrapper from "./MotionWrapper";
 
@@ -92,10 +92,6 @@ export default function Contact() {
             <a className="contact-action" href={profile.socials.email}>
               <Mail aria-hidden="true" />
               Email
-            </a>
-            <a className="contact-action" href={`tel:${profile.phone.replace(/\s/g, "")}`}>
-              <Phone aria-hidden="true" />
-              Phone
             </a>
             <a className="contact-action" href={profile.socials.linkedin} target="_blank" rel="noopener noreferrer">
               <Linkedin aria-hidden="true" />
