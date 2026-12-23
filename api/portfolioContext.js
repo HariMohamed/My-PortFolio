@@ -15,7 +15,6 @@ const profile = {
   location: "Morocco",
   availability: "Open to junior software engineering, AI integration, and freelance opportunities",
   email: "mohamedhari13@gmail.com",
-  phone: "+212 773 104 530",
   portraitUrl: "/portrait.webp",
   cv: {
     english: null,
