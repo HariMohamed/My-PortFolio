@@ -9,7 +9,6 @@ const MAX_LENGTHS = { name: 120, email: 254, subject: 160, message: 5000 };
 export default function Contact() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [status, setStatus] = useState({ type: "", message: "" });
-  const [honeypot, setHoneypot] = useState("");
   const submissionInProgress = useRef(false);
   const formRef = useRef(null);
 
@@ -31,7 +30,7 @@ export default function Contact() {
       return;
     }
 
-    if (honeypot) {
+    if (form.elements.namedItem("botcheck")?.checked) {
       setStatus({ type: "error", message: "We couldn't send your message. Please try again." });
       return;
     }
@@ -68,7 +67,6 @@ export default function Contact() {
       }
 
       formRef.current?.reset();
-      setHoneypot("");
       setStatus({ type: "success", message: "Your message was sent successfully. Thank you for reaching out." });
     } catch {
       setStatus({ type: "error", message: "We couldn't send your message. Please try again or use a direct contact link." });
@@ -147,9 +145,7 @@ export default function Contact() {
               <input
                 id="contact-website"
                 name="botcheck"
-                type="text"
-                value={honeypot}
-                onChange={(event) => setHoneypot(event.target.value)}
+                type="checkbox"
                 autoComplete="off"
                 tabIndex={-1}
               />
@@ -166,9 +162,6 @@ export default function Contact() {
               aria-atomic="true"
             >
               {status.message}
-            </p>
-            <p className="contact-privacy-notice">
-              Your message is processed by Web3Forms before delivery to my inbox.
             </p>
           </form>
         </MotionWrapper>

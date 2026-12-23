@@ -4,10 +4,11 @@ const ENDPOINT = "https://api.web3forms.com/submit";
 const missingKeyTest = process.env.CONTACT_FORM_MISSING_KEY_TEST === "1";
 
 async function fillForm(page) {
-  await page.getByLabel("Name", { exact: true }).fill("Test Visitor");
-  await page.getByLabel("Email", { exact: true }).fill("visitor@example.test");
-  await page.getByLabel("Subject", { exact: true }).fill("Portfolio inquiry");
-  await page.getByLabel("Message", { exact: true }).fill("A test message for the contact form.");
+  const form = page.locator("#contact form");
+  await form.getByLabel("Name", { exact: true }).fill("Test Visitor");
+  await form.getByLabel("Email", { exact: true }).fill("visitor@example.test");
+  await form.getByLabel("Subject", { exact: true }).fill("Portfolio inquiry");
+  await form.getByLabel("Message", { exact: true }).fill("A test message for the contact form.");
 }
 
 test.describe("Contact form", () => {
@@ -21,16 +22,16 @@ test.describe("Contact form", () => {
     await fillForm(page);
 
     for (const field of ["Name", "Email", "Subject", "Message"]) {
-      await page.getByLabel(field, { exact: true }).fill("");
+      await page.locator("#contact form").getByLabel(field, { exact: true }).fill("");
       expect(await page.locator("#contact form").evaluate((form) => form.checkValidity())).toBe(false);
       await page.getByRole("button", { name: "Send Message" }).click();
       expect(requests).toBe(0);
-      await page.getByLabel(field, { exact: true }).fill(
+      await page.locator("#contact form").getByLabel(field, { exact: true }).fill(
         field === "Email" ? "visitor@example.test" : "Valid test value",
       );
     }
 
-    await page.getByLabel("Name", { exact: true }).fill("   ");
+    await page.locator("#contact form").getByLabel("Name", { exact: true }).fill("   ");
     await page.getByRole("button", { name: "Send Message" }).click();
     await expect(page.locator("#contact .contact-form-status")).toContainText("complete all required fields");
     expect(requests).toBe(0);
@@ -44,7 +45,7 @@ test.describe("Contact form", () => {
     });
     await page.goto("/");
     await fillForm(page);
-    await page.getByLabel("Email", { exact: true }).fill("not-an-email");
+    await page.locator("#contact form").getByLabel("Email", { exact: true }).fill("not-an-email");
 
     expect(await page.locator("#contact form").evaluate((form) => form.checkValidity())).toBe(false);
     await page.getByRole("button", { name: "Send Message" }).click();
@@ -66,7 +67,7 @@ test.describe("Contact form", () => {
     expect(requests).toBe(0);
   });
 
-  test("shows pending state, sends human metadata and reports provider success", async ({ page }) => {
+  test("unchecked honeypot allows submission and reports pending and success states", async ({ page }) => {
     let requestBody;
     let releaseResponse;
     const responseGate = new Promise((resolve) => { releaseResponse = resolve; });
@@ -91,7 +92,7 @@ test.describe("Contact form", () => {
     expect(requestBody.subject).toBe("Portfolio inquiry");
     expect(requestBody.message).toBe("A test message for the contact form.");
     expect(requestBody.submission_source).toBe("human");
-    expect(requestBody.botcheck).toBe("");
+    expect(requestBody.botcheck).toBeUndefined();
     expect(typeof requestBody.access_key === "string" && requestBody.access_key.length > 0).toBe(true);
   });
 
@@ -128,7 +129,30 @@ test.describe("Contact form", () => {
     await expect(page.locator("#contact .contact-form-status")).toContainText("sent successfully");
   });
 
-  test("does not send when the honeypot is filled", async ({ page }) => {
+  test("honeypot checkbox stays inaccessible and outside keyboard navigation", async ({ page }) => {
+    await page.goto("/");
+    const honeypot = page.locator("#contact [name='botcheck']");
+
+    await expect(honeypot).toHaveAttribute("type", "checkbox");
+    await expect(honeypot).toHaveAttribute("tabindex", "-1");
+    await expect(honeypot.locator("xpath=..")).toHaveAttribute("aria-hidden", "true");
+    await expect(page.getByRole("checkbox", { name: "Leave this field blank" })).toHaveCount(0);
+    expect(await honeypot.evaluate((input) => {
+      const wrapper = input.parentElement;
+      const style = getComputedStyle(wrapper);
+      return style.position === "absolute"
+        && style.clipPath === "inset(50%)"
+        && style.overflow === "hidden"
+        && wrapper.getBoundingClientRect().width <= 1
+        && wrapper.getBoundingClientRect().height <= 1;
+    })).toBe(true);
+
+    await page.locator("#contact form").getByLabel("Message", { exact: true }).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Send Message" })).toBeFocused();
+  });
+
+  test("checked honeypot uses Web3Forms checkbox value and prevents the request", async ({ page }) => {
     let requests = 0;
     await page.route(ENDPOINT, async (route) => {
       requests += 1;
@@ -136,7 +160,9 @@ test.describe("Contact form", () => {
     });
     await page.goto("/");
     await fillForm(page);
-    await page.locator("#contact [name='botcheck']").fill("bot value");
+    const honeypot = page.locator("#contact [name='botcheck']");
+    await honeypot.evaluate((input) => { input.checked = true; });
+    expect(await page.locator("#contact form").evaluate((form) => new FormData(form).get("botcheck"))).toBe("on");
     await page.getByRole("button", { name: "Send Message" }).click();
 
     await expect(page.locator("#contact .contact-form-status")).toContainText("couldn't send");
